@@ -114,14 +114,6 @@ def get_order(id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
     return db_order
 
-@app.delete("/orders/{id}", response_model=schemas.OrderResponse)
-def delete_order(id: int, db: Session = Depends(get_db)):
-    deleted = crud.delete_order(db=db, order_id=id)
-    if deleted is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
-    return deleted
-
-
 # --- DASHBOARD STATS ---
 
 @app.get("/dashboard/stats", response_model=schemas.DashboardStats)

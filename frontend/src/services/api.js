@@ -80,9 +80,4 @@ export const apiService = {
       method: 'POST',
       body: JSON.stringify(order),
     }),
-    
-  deleteOrder: (id) => 
-    request(`/orders/${id}`, {
-      method: 'DELETE',
-    }),
 };

@@ -12,7 +12,6 @@ const Orders = () => {
 
   // Dialog State
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [deleteTargetId, setDeleteTargetId] = useState(null);
 
   // Order Builder Form State
   const [customerId, setCustomerId] = useState('');
@@ -172,23 +171,6 @@ const Orders = () => {
     }
   };
 
-  const confirmDeleteOrder = async () => {
-    if (!deleteTargetId) return;
-
-    try {
-      await apiService.deleteOrder(deleteTargetId);
-      toastService.success('Order cancelled and inventory restored!');
-      if (selectedOrderDetails?.id === deleteTargetId) {
-        setSelectedOrderDetails(null);
-      }
-      fetchData();
-    } catch (err) {
-      toastService.error(err.message);
-    } finally {
-      setDeleteTargetId(null);
-    }
-  };
-
   const calculateRunningTotal = () => {
     return orderItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
   };
@@ -266,13 +248,6 @@ const Orders = () => {
                           title="View Details"
                         >
                           <Eye size={15} />
-                        </button>
-                        <button
-                          onClick={() => setDeleteTargetId(ord.id)}
-                          className="bg-rose-500/10 hover:bg-rose-500 text-rose-700 hover:text-white p-2 rounded-custom transition-all duration-150 inline-flex items-center justify-center border border-rose-500/20"
-                          title="Cancel Order"
-                        >
-                          <Trash2 size={15} />
                         </button>
                       </div>
                     </td>
@@ -511,34 +486,6 @@ const Orders = () => {
             </div>
           </div>
         )}
-      </Dialog>
-
-      {/* Confirm Deletion Dialog Modal */}
-      <Dialog
-        isOpen={!!deleteTargetId}
-        onClose={() => setDeleteTargetId(null)}
-        title="Confirm Order Cancellation"
-      >
-        <div className="space-y-4">
-          <p className="text-base text-textMain/80 font-medium">
-            Are you sure you want to cancel and delete this order? This action will restore the product stock levels and cannot be undone.
-          </p>
-          <div className="flex gap-3 pt-4 border-t border-brand/10 justify-end">
-            <button
-              onClick={confirmDeleteOrder}
-              className="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2 px-4 rounded-custom text-sm shadow-sm transition-all duration-150"
-            >
-              Cancel Order
-            </button>
-            <button
-              type="button"
-              onClick={() => setDeleteTargetId(null)}
-              className="bg-white hover:bg-brand/10 text-textMain border border-brand/20 font-semibold py-2 px-4 rounded-custom text-sm transition-all duration-150"
-            >
-              Close
-            </button>
-          </div>
-        </div>
       </Dialog>
     </>
   );

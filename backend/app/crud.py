@@ -156,22 +156,6 @@ def create_order(db: Session, order: schemas.OrderCreate):
     db.refresh(db_order)
     return db_order
 
-def delete_order(db: Session, order_id: int):
-    db_order = get_order(db, order_id)
-    if not db_order:
-        return None
-        
-    # Restore stock for each item in the order being deleted/cancelled
-    for item in db_order.items:
-        product = db.query(models.Product).filter(models.Product.id == item.product_id).first()
-        if product:
-            product.quantity += item.quantity
-            
-    db.delete(db_order)
-    db.commit()
-    return db_order
-
-
 # --- Dashboard Statistics ---
 
 def get_dashboard_stats(db: Session, low_stock_threshold: int = 5):
