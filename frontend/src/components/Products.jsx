@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, X, RefreshCw } from 'lucide-react';
 import Dialog from './Dialog';
+import { apiService } from '../services/api';
+import { toastService } from '../services/toast';
 
-const Products = ({ apiBase, triggerToast }) => {
+const Products = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   
@@ -23,12 +25,10 @@ const Products = ({ apiBase, triggerToast }) => {
 
   const fetchProducts = async () => {
     try {
-      const response = await fetch(`${apiBase}/products`);
-      if (!response.ok) throw new Error('Could not fetch products');
-      const data = await response.json();
+      const data = await apiService.getProducts();
       setProducts(data);
     } catch (err) {
-      triggerToast(err.message, 'error');
+      toastService.error(err.message);
     } finally {
       setLoading(false);
     }
@@ -76,7 +76,7 @@ const Products = ({ apiBase, triggerToast }) => {
     const qtyErr = validateField('quantity');
 
     if (nameErr || skuErr || priceErr || qtyErr) {
-      triggerToast('Please resolve validation errors in the form', 'error');
+      toastService.error('Please resolve validation errors in the form');
       return;
     }
 
@@ -88,37 +88,20 @@ const Products = ({ apiBase, triggerToast }) => {
     };
 
     try {
-      let response;
       if (editingId) {
-        // PUT update
-        response = await fetch(`${apiBase}/products/${editingId}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
+        await apiService.updateProduct(editingId, payload);
       } else {
-        // POST create
-        response = await fetch(`${apiBase}/products`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
+        await apiService.createProduct(payload);
       }
 
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.detail || 'An error occurred saving the product');
-      }
-
-      triggerToast(
-        editingId ? 'Product updated successfully!' : 'Product added successfully!',
-        'success'
+      toastService.success(
+        editingId ? 'Product updated successfully!' : 'Product added successfully!'
       );
       
       resetForm();
       fetchProducts();
     } catch (err) {
-      triggerToast(err.message, 'error');
+      toastService.error(err.message);
     }
   };
 
@@ -137,18 +120,12 @@ const Products = ({ apiBase, triggerToast }) => {
     if (!deleteTargetId) return;
     
     try {
-      const response = await fetch(`${apiBase}/products/${deleteTargetId}`, {
-        method: 'DELETE'
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.detail || 'Failed to delete product');
-      }
-      triggerToast('Product deleted successfully!', 'success');
+      await apiService.deleteProduct(deleteTargetId);
+      toastService.success('Product deleted successfully!');
       fetchProducts();
       if (editingId === deleteTargetId) resetForm();
     } catch (err) {
-      triggerToast(err.message, 'error');
+      toastService.error(err.message);
     } finally {
       setDeleteTargetId(null);
     }
@@ -166,7 +143,8 @@ const Products = ({ apiBase, triggerToast }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <>
+      <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
           <h1 className="text-xl md:text-2xl font-bold text-textMain">Product Management</h1>
@@ -255,9 +233,10 @@ const Products = ({ apiBase, triggerToast }) => {
           </div>
         )}
       </div>
+    </div>
 
-      {/* Add/Edit Product Modal Dialog */}
-      <Dialog
+    {/* Add/Edit Product Modal Dialog */}
+    <Dialog
         isOpen={isFormOpen}
         onClose={resetForm}
         title={editingId ? 'Edit Product Details' : 'Add New Product'}
@@ -403,7 +382,7 @@ const Products = ({ apiBase, triggerToast }) => {
           </div>
         </div>
       </Dialog>
-    </div>
+    </>
   );
 };
 

@@ -5,12 +5,18 @@ import Dashboard from './components/Dashboard';
 import Products from './components/Products';
 import Customers from './components/Customers';
 import Orders from './components/Orders';
-
-// Backend endpoint configured from Vite env or fallback
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+import { toastService } from './services/toast';
 
 function App() {
   const [toast, setToast] = useState(null); // { message, type: 'success' | 'error' }
+
+  // Subscribe to global toast notifications
+  useEffect(() => {
+    const unsubscribe = toastService.subscribe((message, type) => {
+      setToast({ message, type });
+    });
+    return unsubscribe;
+  }, []);
 
   // Auto-dismiss toast notification after 4 seconds
   useEffect(() => {
@@ -22,10 +28,6 @@ function App() {
     }
   }, [toast]);
 
-  const triggerToast = (message, type = 'success') => {
-    setToast({ message, type });
-  };
-
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-background text-textMain font-sans">
       {/* Sidenav component */}
@@ -36,10 +38,10 @@ function App() {
         <div className="flex-grow w-full max-w-6xl mx-auto px-4 md:px-8 py-6">
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/dashboard" element={<Dashboard apiBase={API_BASE} triggerToast={triggerToast} />} />
-            <Route path="/products" element={<Products apiBase={API_BASE} triggerToast={triggerToast} />} />
-            <Route path="/customers" element={<Customers apiBase={API_BASE} triggerToast={triggerToast} />} />
-            <Route path="/orders" element={<Orders apiBase={API_BASE} triggerToast={triggerToast} />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/products" element={<Products />} />
+            <Route path="/customers" element={<Customers />} />
+            <Route path="/orders" element={<Orders />} />
             {/* Fallback to dashboard */}
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>

@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import Dialog from './Dialog';
+import { apiService } from '../services/api';
+import { toastService } from '../services/toast';
 
 const EMAIL_REGEX = /^[\w\.-]+@[\w\.-]+\.\w+$/;
 const PHONE_REGEX = /^[+]?[0-9\s\-()]{7,15}$/;
 
-const Customers = ({ apiBase, triggerToast }) => {
+const Customers = () => {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -24,12 +26,10 @@ const Customers = ({ apiBase, triggerToast }) => {
 
   const fetchCustomers = async () => {
     try {
-      const response = await fetch(`${apiBase}/customers`);
-      if (!response.ok) throw new Error('Failed to fetch customers list');
-      const data = await response.json();
+      const data = await apiService.getCustomers();
       setCustomers(data);
     } catch (err) {
-      triggerToast(err.message, 'error');
+      toastService.error(err.message);
     } finally {
       setLoading(false);
     }
@@ -71,7 +71,7 @@ const Customers = ({ apiBase, triggerToast }) => {
     const phoneErr = validateField('phone');
 
     if (nameErr || emailErr || phoneErr) {
-      triggerToast('Please resolve validation errors in the form', 'error');
+      toastService.error('Please resolve validation errors in the form');
       return;
     }
 
@@ -82,22 +82,12 @@ const Customers = ({ apiBase, triggerToast }) => {
     };
 
     try {
-      const response = await fetch(`${apiBase}/customers`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.detail || 'An error occurred while creating the customer');
-      }
-
-      triggerToast('Customer added successfully!', 'success');
+      await apiService.createCustomer(payload);
+      toastService.success('Customer added successfully!');
       resetForm();
       fetchCustomers();
     } catch (err) {
-      triggerToast(err.message, 'error');
+      toastService.error(err.message);
     }
   };
 
@@ -105,17 +95,11 @@ const Customers = ({ apiBase, triggerToast }) => {
     if (!deleteTargetId) return;
 
     try {
-      const response = await fetch(`${apiBase}/customers/${deleteTargetId}`, {
-        method: 'DELETE',
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.detail || 'Failed to delete customer');
-      }
-      triggerToast('Customer and their associated orders deleted!', 'success');
+      await apiService.deleteCustomer(deleteTargetId);
+      toastService.success('Customer and their associated orders deleted!');
       fetchCustomers();
     } catch (err) {
-      triggerToast(err.message, 'error');
+      toastService.error(err.message);
     } finally {
       setDeleteTargetId(null);
     }
@@ -131,7 +115,8 @@ const Customers = ({ apiBase, triggerToast }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <>
+      <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
           <h1 className="text-xl md:text-2xl font-bold text-textMain">Customer Management</h1>
@@ -193,9 +178,10 @@ const Customers = ({ apiBase, triggerToast }) => {
           </div>
         )}
       </div>
+    </div>
 
-      {/* Add Customer Modal Dialog */}
-      <Dialog
+    {/* Add Customer Modal Dialog */}
+    <Dialog
         isOpen={isFormOpen}
         onClose={resetForm}
         title="Add New Customer"
@@ -316,7 +302,7 @@ const Customers = ({ apiBase, triggerToast }) => {
           </div>
         </div>
       </Dialog>
-    </div>
+    </>
   );
 };
 

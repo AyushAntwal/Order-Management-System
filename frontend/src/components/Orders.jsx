@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Calendar, ShoppingBag, Eye, X } from 'lucide-react';
 import Dialog from './Dialog';
+import { apiService } from '../services/api';
+import { toastService } from '../services/toast';
 
-const Orders = ({ apiBase, triggerToast }) => {
+const Orders = () => {
   const [orders, setOrders] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
@@ -27,27 +29,17 @@ const Orders = ({ apiBase, triggerToast }) => {
 
   const fetchData = async () => {
     try {
-      const [ordersRes, customersRes, productsRes] = await Promise.all([
-        fetch(`${apiBase}/orders`),
-        fetch(`${apiBase}/customers`),
-        fetch(`${apiBase}/products`),
-      ]);
-
-      if (!ordersRes.ok || !customersRes.ok || !productsRes.ok) {
-        throw new Error('Failed to synchronize data from server');
-      }
-
       const [ordersData, customersData, productsData] = await Promise.all([
-        ordersRes.json(),
-        customersRes.json(),
-        productsRes.json(),
+        apiService.getOrders(),
+        apiService.getCustomers(),
+        apiService.getProducts(),
       ]);
 
       setOrders(ordersData);
       setCustomers(customersData);
       setProducts(productsData);
     } catch (err) {
-      triggerToast(err.message, 'error');
+      toastService.error(err.message);
     } finally {
       setLoading(false);
     }
@@ -84,7 +76,7 @@ const Orders = ({ apiBase, triggerToast }) => {
 
     const product = products.find((p) => p.id === parseInt(selectedProductId));
     if (!product) {
-      triggerToast('Product not found', 'error');
+      toastService.error('Product not found');
       return;
     }
 
@@ -168,25 +160,15 @@ const Orders = ({ apiBase, triggerToast }) => {
     };
 
     try {
-      const response = await fetch(`${apiBase}/orders`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.detail || 'Failed to place order');
-      }
-
-      triggerToast('Order placed successfully!', 'success');
+      await apiService.createOrder(payload);
+      toastService.success('Order placed successfully!');
       
       resetBuilderState();
       
       // Reload all data (to sync new stock levels and orders)
       fetchData();
     } catch (err) {
-      triggerToast(err.message, 'error');
+      toastService.error(err.message);
     }
   };
 
@@ -194,20 +176,14 @@ const Orders = ({ apiBase, triggerToast }) => {
     if (!deleteTargetId) return;
 
     try {
-      const response = await fetch(`${apiBase}/orders/${deleteTargetId}`, {
-        method: 'DELETE',
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.detail || 'Failed to delete order');
-      }
-      triggerToast('Order cancelled and inventory restored!', 'success');
+      await apiService.deleteOrder(deleteTargetId);
+      toastService.success('Order cancelled and inventory restored!');
       if (selectedOrderDetails?.id === deleteTargetId) {
         setSelectedOrderDetails(null);
       }
       fetchData();
     } catch (err) {
-      triggerToast(err.message, 'error');
+      toastService.error(err.message);
     } finally {
       setDeleteTargetId(null);
     }
@@ -226,7 +202,8 @@ const Orders = ({ apiBase, triggerToast }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <>
+      <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
         <div>
           <h1 className="text-xl md:text-2xl font-bold text-textMain">Order Management</h1>
@@ -306,9 +283,10 @@ const Orders = ({ apiBase, triggerToast }) => {
           </div>
         )}
       </div>
+    </div>
 
-      {/* Create Order Modal Dialog */}
-      <Dialog
+    {/* Create Order Modal Dialog */}
+    <Dialog
         isOpen={isFormOpen}
         onClose={() => setIsFormOpen(false)}
         title="Create New Order"
@@ -562,7 +540,7 @@ const Orders = ({ apiBase, triggerToast }) => {
           </div>
         </div>
       </Dialog>
-    </div>
+    </>
   );
 };
 

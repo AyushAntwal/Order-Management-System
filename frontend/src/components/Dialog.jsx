@@ -17,7 +17,7 @@ const Dialog = ({ isOpen, onClose, title, children }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#260C1A]/40 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm">
       {/* Click outside backdrop to close */}
       <div className="absolute inset-0" onClick={onClose}></div>
       

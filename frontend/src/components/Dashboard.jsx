@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Package, Users, ShoppingCart, AlertTriangle, CheckCircle, Eye } from 'lucide-react';
 import Dialog from './Dialog';
+import { apiService } from '../services/api';
+import { toastService } from '../services/toast';
 
-const Dashboard = ({ apiBase, triggerToast }) => {
+const Dashboard = () => {
   const [stats, setStats] = useState({
     total_products: 0,
     total_customers: 0,
@@ -14,14 +16,10 @@ const Dashboard = ({ apiBase, triggerToast }) => {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch(`${apiBase}/dashboard/stats?low_stock_threshold=5`);
-      if (!response.ok) {
-        throw new Error('Failed to load dashboard metrics');
-      }
-      const data = await response.json();
+      const data = await apiService.getDashboardStats(5);
       setStats(data);
     } catch (err) {
-      triggerToast(err.message, 'error');
+      toastService.error(err.message);
     } finally {
       setLoading(false);
     }
@@ -41,7 +39,8 @@ const Dashboard = ({ apiBase, triggerToast }) => {
   }
 
   return (
-    <div className="space-y-6">
+    <>
+      <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl md:text-2xl font-bold text-textMain">Dashboard Overview</h1>
@@ -93,8 +92,7 @@ const Dashboard = ({ apiBase, triggerToast }) => {
 
         {stats.low_stock_products.length === 0 ? (
           <div className="flex items-center gap-3 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-custom text-emerald-800 mx-4 sm:mx-0">
-            <CheckCircle size={20} className="text-emerald-700 shrink-0" />
-            <span className="text-base font-semibold">Excellent! All inventory levels are healthy.</span>
+            <span className="text-base font-semibold">All inventory levels are healthy.</span>
           </div>
         ) : (
           <div className="overflow-x-auto border-y sm:border sm:rounded-custom border-brand/10">
@@ -145,55 +143,56 @@ const Dashboard = ({ apiBase, triggerToast }) => {
           </div>
         )}
       </div>
+    </div>
 
-      {/* Low Stock Product Details Dialog */}
-      <Dialog
-        isOpen={!!selectedProduct}
-        onClose={() => setSelectedProduct(null)}
-        title="Low Stock Product Details"
-      >
-        {selectedProduct && (
-          <div className="space-y-4">
-            <div className="border-b border-brand/10 pb-3">
-              <h4 className="text-base font-bold text-textMain">{selectedProduct.name}</h4>
-              <p className="text-sm text-textMain/60 mt-1">
-                SKU: <code className="bg-brand/10 px-1.5 py-0.5 rounded text-xs">{selectedProduct.sku}</code>
-              </p>
+    {/* Low Stock Product Details Dialog */}
+    <Dialog
+      isOpen={!!selectedProduct}
+      onClose={() => setSelectedProduct(null)}
+      title="Low Stock Product Details"
+    >
+      {selectedProduct && (
+        <div className="space-y-4">
+          <div className="border-b border-brand/10 pb-3">
+            <h4 className="text-base font-bold text-textMain">{selectedProduct.name}</h4>
+            <p className="text-sm text-textMain/60 mt-1">
+              SKU: <code className="bg-brand/10 px-1.5 py-0.5 rounded text-xs">{selectedProduct.sku}</code>
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-4 text-base">
+            <div>
+              <span className="text-textMain/60 text-sm font-semibold block">Price</span>
+              <span className="font-bold text-textMain">${selectedProduct.price.toFixed(2)}</span>
             </div>
-            <div className="grid grid-cols-2 gap-4 text-base">
-              <div>
-                <span className="text-textMain/60 text-sm font-semibold block">Price</span>
-                <span className="font-bold text-textMain">${selectedProduct.price.toFixed(2)}</span>
-              </div>
-              <div>
-                <span className="text-textMain/60 text-sm font-semibold block">Stock Left</span>
-                <span className={`font-bold ${selectedProduct.quantity === 0 ? 'text-rose-600' : 'text-amber-600'}`}>
-                  {selectedProduct.quantity} units
-                </span>
-              </div>
-            </div>
-            <div className="bg-white/40 p-3.5 border border-brand/10 rounded-custom space-y-2">
-              <span className="text-sm font-semibold text-textMain/75 block">Status Summary</span>
-              <p className="text-sm text-textMain/80 leading-relaxed">
-                {selectedProduct.quantity === 0 
-                  ? 'This product is currently completely out of stock. Customers will not be able to order this item until inventory is replenished.'
-                  : `This product is running low on stock (${selectedProduct.quantity} units remaining). Consider replenishing inventory soon to prevent order delays.`
-                }
-              </p>
-            </div>
-            <div className="flex justify-end pt-2">
-              <button
-                onClick={() => setSelectedProduct(null)}
-                className="bg-brand hover:bg-brandHover text-white font-semibold py-2 px-4 rounded-custom text-sm shadow-sm transition-colors"
-              >
-                Close View
-              </button>
+            <div>
+              <span className="text-textMain/60 text-sm font-semibold block">Stock Left</span>
+              <span className={`font-bold ${selectedProduct.quantity === 0 ? 'text-rose-600' : 'text-amber-600'}`}>
+                {selectedProduct.quantity} units
+              </span>
             </div>
           </div>
-        )}
-      </Dialog>
-    </div>
-  );
+          <div className="bg-white/40 p-3.5 border border-brand/10 rounded-custom space-y-2">
+            <span className="text-sm font-semibold text-textMain/75 block">Status Summary</span>
+            <p className="text-sm text-textMain/80 leading-relaxed">
+              {selectedProduct.quantity === 0 
+                ? 'This product is currently completely out of stock. Customers will not be able to order this item until inventory is replenished.'
+                : `This product is running low on stock (${selectedProduct.quantity} units remaining). Consider replenishing inventory soon to prevent order delays.`
+              }
+            </p>
+          </div>
+          <div className="flex justify-end pt-2">
+            <button
+              onClick={() => setSelectedProduct(null)}
+              className="bg-brand hover:bg-brandHover text-white font-semibold py-2 px-4 rounded-custom text-sm shadow-sm transition-colors"
+            >
+              Close View
+            </button>
+          </div>
+        </div>
+      )}
+    </Dialog>
+  </>
+);
 };
 
 export default Dashboard;
